@@ -1,2 +1,141 @@
-# PC-Monitor-Studio
-PC Monitor for mobile phones - Make your own free pc monitor
+# PC Monitor Studio
+
+**PC monitor for mobile phones – make your own free PC monitor.**
+
+Turn an old Android phone into a hardware display for your Windows PC: CPU, GPU, RAM, temperatures,
+FPS, average FPS and 1% low. The phone is connected with a USB cable, so no IP address or network is needed.
+
+![The display on the phone](docs/display.png)
+
+You design the display on the PC in **PC Monitor Studio**: drag and resize boxes, choose sensors, themes,
+fonts and a background image. The phone updates when you save.
+
+![PC Monitor Studio](docs/studio.png)
+
+## Features
+
+- **Boxes:** value, gauge, bar, graph, text and clock, for any sensor LibreHardwareMonitor can read
+- **FPS:** current, average and 1% low from RivaTuner Statistics Server (RTSS)
+- **Themes:** seven built in, plus your own colours, fonts and background image
+- **Any phone:** the app reports its exact usable screen area. There is also a searchable list of nearly
+  1,400 Android phones and tablets, and you can type in a size of your own
+- **Landscape and portrait:** the boxes are rearranged and the phone turns by itself
+- **English and Swedish:** Studio follows Windows, or choose the language under *Settings*
+- **USB first, Wi-Fi as fallback:** reconnects by itself after a replug, reboot or sleep
+
+## What you need
+
+- Windows 10 or 11
+- An Android phone with Android 8.0 or later
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) for the sensors
+- [RTSS](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/) for FPS (optional)
+- `adb` from [Android platform-tools](https://developer.android.com/tools/releases/platform-tools)
+
+To build it yourself you also need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0),
+JDK 17 and the Android SDK (Android Studio includes the last two).
+
+## Getting started
+
+### 1. LibreHardwareMonitor
+
+Run it as administrator (otherwise many sensors are missing) and turn on **Options → Remote Web Server → Run**.
+Keep port 8085.
+
+### 2. PC Monitor Studio
+
+```powershell
+dotnet publish studio -c Release -o dist/PCMonitorStudio
+```
+
+```powershell
+.\dist\PCMonitorStudio\PCMonitorStudio.exe
+```
+
+The editor opens and an icon appears in the system tray. Right-click it and choose **Start with Windows**
+to start Studio when you log in.
+
+### 3. The phone
+
+1. On the phone, enable **Developer options** (tap *Build number* seven times) and turn on **USB debugging**.
+2. Connect the cable and accept the prompt. Tick **Always allow from this computer**.
+3. Build and install the app:
+
+```powershell
+.\gradlew.bat installDebug
+```
+
+If Gradle can't find the Android SDK, open the folder once in Android Studio, or set `ANDROID_HOME`.
+
+### 4. Keep the USB connection alive
+
+The phone reaches the PC through `adb reverse`, which is lost whenever the cable is unplugged. This installs a
+small hidden scheduled task for your user that puts it back within seconds:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\adb-watcher\Install-Watcher.ps1
+```
+
+Remove it again with `Uninstall-Watcher.ps1`. If `adb` isn't on your PATH, put `adb.exe`, `AdbWinApi.dll` and
+`AdbWinUsbApi.dll` in the `adb-watcher` folder before installing.
+
+Now start the app on the phone.
+
+## Wi-Fi fallback
+
+Long-press anywhere in the app and enter the PC's address, for example `192.168.1.20`. It is used when USB
+doesn't answer. Windows must allow Studio through the firewall on private networks.
+
+## If something doesn't work
+
+| Problem | Check |
+|---|---|
+| The phone says *No signal* | Is Studio or LibreHardwareMonitor running? Does `adb reverse --list` show ports 8085 and 8086? The watcher's log is `%LOCALAPPDATA%\AdbReverseWatcher\watcher.log` |
+| `adb devices` says *unauthorized* | Unlock the phone and accept the USB debugging prompt |
+| All values are "–" | Is LibreHardwareMonitor's web server on, at port 8085? |
+| FPS is "–" | RTSS must be running while you play, and started before the game |
+
+## How it works
+
+```
+LibreHardwareMonitor :8085 ─┐
+                            ├─ PC Monitor Studio :8086 ── adb reverse (USB) or Wi-Fi ── phone app
+RTSS shared memory ─────────┘
+```
+
+- `app/` – the Android app (Kotlin). It shows Studio's display page. If only LibreHardwareMonitor answers, it
+  shows a simple built-in dashboard instead.
+- `studio/` – PC Monitor Studio (.NET 8, no NuGet packages). The editor and the phone share `wwwroot/render.js`.
+- `adb-watcher/` – the scheduled task that keeps `adb reverse` in place.
+
+1% low is the frame rate at the 99th percentile of frame times over the chosen time window (one minute by default).
+
+Your layout, background and own phones are saved in `%APPDATA%\PCMonitor`. When you change the screen size, the
+old layout is kept in `backups` there. To try things out without touching them, run a second copy:
+
+```powershell
+.\dist\PCMonitorStudio\PCMonitorStudio.exe --port 8096 --data C:\temp\pcmonitor
+```
+
+## Security
+
+Studio listens on all network interfaces so that the Wi-Fi fallback works. Other devices on your network can see
+the display page and its values, but not open the editor or change anything. There is no encryption or login, so
+use it on a network you trust. For USB only, block Studio in Windows Firewall.
+
+## Adding a phone to the list
+
+Add a line to [`studio/wwwroot/devices.json`](studio/wwwroot/devices.json) with the size in portrait:
+
+```json
+{"brand": "Google", "name": "Google Pixel 8", "year": 2023, "w": 1080, "h": 2400, "src": "manual"},
+```
+
+## Translating
+
+The editor's texts are in [`studio/wwwroot/i18n.js`](studio/wwwroot/i18n.js), with the English text as the key. To add
+a language, add it there, in `LANGS` in `render.js`, in `studio/Lang.cs` and in the language list in `editor.js`. Texts
+that are missing are shown in English.
+
+## License
+
+[MIT](LICENSE), except for the phone list, which is CC BY-SA 4.0. See [THIRD_PARTY.md](THIRD_PARTY.md).

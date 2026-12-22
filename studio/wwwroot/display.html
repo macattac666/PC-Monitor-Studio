@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PC Monitor</title>
+<link rel="stylesheet" href="render.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #host { position: fixed; inset: 0; }
+  #stale { position: fixed; right: 10px; bottom: 8px; font: 13px sans-serif; color: #f85149; display: none; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<div id="stale">● no data</div>
+<script src="render.js"></script>
+<script>
+(function () {
+  'use strict';
+  const stage = PCM.createStage(document.getElementById('host'));
+  const stale = document.getElementById('stale');
+  let version = null;
+  let failures = 0;
+
+  // Provided by the Android app; missing when the page is open in an ordinary browser.
+  const app = window.PCMonitorApp || null;
+  let device = {};
+  try { if (app) device = JSON.parse(app.device()); } catch (e) { /* older app */ }
+
+  async function loadLayout() {
+    const r = await fetch('/api/layout', { cache: 'no-store' });
+    const l = await r.json();
+    stage.setLayout(l && Array.isArray(l.widgets) ? l : PCM.defaultLayout());
+    const c = stage.layout.canvas;
+    try { if (app) app.setPortrait(c.h > c.w); } catch (e) { /* older app */ }
+  }
+
+  function reportDisplay() {
+    const dpr = window.devicePixelRatio || 1;
+    fetch('/api/display', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app: !!app, maker: device.maker, model: device.model, w: Math.round(innerWidth * dpr), h: Math.round(innerHeight * dpr), dpr }),
+    }).catch(() => {});
+  }
+
+  async function tick() {
+    try {
+      const r = await fetch('/api/data', { cache: 'no-store' });
+      const d = await r.json();
+      PCM.setLang(d.lang);
+      if (d.layoutVersion !== version) {
+        await loadLayout();
+        version = d.layoutVersion;
+      }
+      stage.update(d.values);
+      failures = 0;
+      stale.style.display = 'none';
+    } catch (e) {
+      if (++failures >= 3) stale.style.display = 'block';
+    }
+  }
+
+  reportDisplay();
+  addEventListener('resize', reportDisplay);
+  setInterval(reportDisplay, 30000);
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

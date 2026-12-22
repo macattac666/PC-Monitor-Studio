@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PC Monitor Studio</title>
+<link rel="stylesheet" href="render.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo"></span>PC Monitor <b>Studio</b></div>
+  <div class="tools">
+    <div class="dropdown">
+      <button id="addBtn" class="btn">＋ Add box</button>
+      <div id="addMenu" class="menu" hidden></div>
+    </div>
+    <button id="dupBtn" class="btn" title="Duplicate (Ctrl+D)">Duplicate</button>
+    <button id="delBtn" class="btn" title="Delete (Del)">Delete</button>
+    <span class="sep"></span>
+    <button id="frontBtn" class="btn" title="Bring to front">To front</button>
+    <button id="backBtn" class="btn" title="Send to back">To back</button>
+    <span class="sep"></span>
+    <button id="undoBtn" class="btn icon" title="Undo (Ctrl+Z)">↶</button>
+    <button id="redoBtn" class="btn icon" title="Redo (Ctrl+Y)">↷</button>
+    <span class="sep"></span>
+    <label class="chk"><input type="checkbox" id="gridChk"> Grid</label>
+  </div>
+  <div class="right">
+    <span id="saveState" class="savestate"></span>
+    <button id="saveBtn" class="btn primary" title="Save (Ctrl+S)">Save to the phone</button>
+  </div>
+</header>
+
+<main>
+  <section id="canvasWrap">
+    <div id="canvasHost"></div>
+    <div id="phoneHint" hidden></div>
+    <div id="overlay"><div id="selBox" hidden></div></div>
+  </section>
+  <aside id="side">
+    <nav class="tabs">
+      <button data-tab="widget" class="active">Box</button>
+      <button data-tab="theme">Theme</button>
+      <button data-tab="phone">Phone</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <div class="tabbody">
+      <div id="tab-widget" class="tab"></div>
+      <div id="tab-theme" class="tab" hidden></div>
+      <div id="tab-phone" class="tab" hidden></div>
+      <div id="tab-settings" class="tab" hidden></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="bottom">
+  <span id="chipLhm" class="chip">LibreHardwareMonitor</span>
+  <span id="chipRtss" class="chip">RTSS</span>
+  <span id="chipPhone" class="chip">Phone</span>
+  <span class="hint">Drag to move · drag the corners to resize · Alt = ignore the grid · arrow keys move</span>
+</footer>
+
+<input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script src="/api/lang.js"></script>
+<script src="i18n.js"></script>
+<script src="render.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
