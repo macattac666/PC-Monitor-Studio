@@ -31,8 +31,7 @@ fonts and a background image. The phone updates when you save.
 - [RTSS](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/) for FPS (optional)
 - `adb` from [Android platform-tools](https://developer.android.com/tools/releases/platform-tools)
 
-To build it yourself you also need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0),
-JDK 17 and the Android SDK (Android Studio includes the last two).
+The app and Studio are ready to download under [**Releases**](https://github.com/macattac666/PC-Monitor-Studio/releases/latest). You don't need to install .NET.
 
 ## Getting started
 
@@ -43,13 +42,9 @@ Keep port 8085.
 
 ### 2. PC Monitor Studio
 
-```powershell
-dotnet publish studio -c Release -o dist/PCMonitorStudio
-```
-
-```powershell
-.\dist\PCMonitorStudio\PCMonitorStudio.exe
-```
+Download `PCMonitorStudio-….zip` from [Releases](https://github.com/macattac666/PC-Monitor-Studio/releases/latest), extract the whole folder to where you want to keep it, and
+start `PCMonitorStudio.exe`. The program has no code signature, so Windows may warn about an unknown publisher: choose
+**More info → Run anyway** if you trust it. You can compare the download with `SHA256SUMS.txt`.
 
 The editor opens and an icon appears in the system tray. Right-click it and choose **Start with Windows**
 to start Studio when you log in.
@@ -58,18 +53,16 @@ to start Studio when you log in.
 
 1. On the phone, enable **Developer options** (tap *Build number* seven times) and turn on **USB debugging**.
 2. Connect the cable and accept the prompt. Tick **Always allow from this computer**.
-3. Build and install the app:
+3. Download `PCMonitor-….apk` from the same page and install it, either by opening it on the phone or from the PC:
 
 ```powershell
-.\gradlew.bat installDebug
+adb install PCMonitor-1.0.apk
 ```
-
-If Gradle can't find the Android SDK, open the folder once in Android Studio, or set `ANDROID_HOME`.
 
 ### 4. Keep the USB connection alive
 
 The phone reaches the PC through `adb reverse`, which is lost whenever the cable is unplugged. This installs a
-small hidden scheduled task for your user that puts it back within seconds:
+small hidden scheduled task for your user that puts it back within seconds. Run it in the extracted Studio folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\adb-watcher\Install-Watcher.ps1
@@ -113,8 +106,26 @@ Your layout, background and own phones are saved in `%APPDATA%\PCMonitor`. When 
 old layout is kept in `backups` there. To try things out without touching them, run a second copy:
 
 ```powershell
-.\dist\PCMonitorStudio\PCMonitorStudio.exe --port 8096 --data C:\temp\pcmonitor
+.\PCMonitorStudio.exe --port 8096 --data C:\temp\pcmonitor
 ```
+
+## Building it yourself
+
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), JDK 17 and the Android SDK (Android Studio
+includes the last two).
+
+```powershell
+dotnet publish studio -c Release -o dist/PCMonitorStudio
+```
+
+```powershell
+.\gradlew.bat installDebug
+```
+
+If Gradle can't find the Android SDK, open the folder once in Android Studio, or set `ANDROID_HOME`. An app you build has
+another signature than the one under Releases, so uninstall one before installing the other.
+
+`release.ps1` builds the files for a release. It needs a signing key, see [`app/build.gradle.kts`](app/build.gradle.kts).
 
 ## Security
 

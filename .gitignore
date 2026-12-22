@@ -9,6 +9,8 @@ captures/
 *.apk
 *.jks
 *.keystore
+*.p12
+keystore.properties
 
 # PC Monitor Studio
 studio/bin/

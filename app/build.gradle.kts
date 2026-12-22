@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// The release key is kept outside the project: %USERPROFILE%\PCMonitor-signing\keystore.properties,
+// or the file named by PCMONITOR_KEYSTORE. Without it, release builds are signed with the debug key.
+val keyFile = file(System.getenv("PCMONITOR_KEYSTORE")
+    ?: (System.getProperty("user.home") + "/PCMonitor-signing/keystore.properties"))
+val key = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use { load(it) } }
 
 android {
     namespace = "com.pcmonitor"
@@ -16,11 +24,17 @@ android {
         versionName = "1.0"
     }
 
+    if (!key.isEmpty) signingConfigs.create("release") {
+        storeFile = file(key.getProperty("storeFile"))
+        storePassword = key.getProperty("storePassword")
+        keyAlias = key.getProperty("keyAlias")
+        keyPassword = key.getProperty("storePassword")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so `assembleRelease` installs without extra setup.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (key.isEmpty) "debug" else "release")
         }
     }
     compileOptions {
