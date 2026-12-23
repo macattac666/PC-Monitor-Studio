@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -58,7 +60,11 @@ public static class WebServer
         app.MapGet("/", () => Results.Redirect("/editor.html"));
         app.MapGet("/editor", () => Results.Redirect("/editor.html"));
         app.MapGet("/display", () => Results.Redirect("/display.html"));
-        app.MapGet("/api/ping", () => Results.Text("pcmonitor-studio"));
+        // Over USB the reply also lists this PC's network addresses, so that the phone knows where to go when the cable is unplugged.
+        app.MapGet("/api/ping", (HttpContext ctx) => Results.Text(
+            ctx.Connection.RemoteIpAddress is { } ip && IPAddress.IsLoopback(ip)
+                ? "pcmonitor-studio\n" + string.Join(' ', LanAddresses())
+                : "pcmonitor-studio"));
 
         app.MapGet("/api/data", () =>
         {
@@ -222,6 +228,24 @@ public static class WebServer
         "/display", "/display.html", "/render.js", "/render.css",
         "/api/ping", "/api/data", "/api/layout", "/api/background",
     };
+
+    /// <summary>IPv4 addresses on networks with a router. Virtual networks for VMs and VPNs normally have none.</summary>
+    private static string[] LanAddresses()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .Select(n => n.GetIPProperties())
+                .Where(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))
+                .SelectMany(p => p.UnicastAddresses)
+                .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+                .Select(a => a.Address.ToString())
+                .Where(a => !a.StartsWith("169.254."))
+                .Distinct().Take(3).ToArray();
+        }
+        catch (NetworkInformationException) { return Array.Empty<string>(); }
+    }
 
     /// <summary>
     /// This PC (and a phone over adb reverse, which also arrives from loopback) may do everything.

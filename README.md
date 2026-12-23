@@ -56,7 +56,7 @@ to start Studio when you log in.
 3. Download `PCMonitor-….apk` from the same page and install it, either by opening it on the phone or from the PC:
 
 ```powershell
-adb install PCMonitor-1.0.apk
+adb install PCMonitor-1.1.apk
 ```
 
 ### 4. Keep the USB connection alive
@@ -75,8 +75,11 @@ Now start the app on the phone.
 
 ## Wi-Fi fallback
 
-Long-press anywhere in the app and enter the PC's address, for example `192.168.1.20`. It is used when USB
-doesn't answer. Windows must allow Studio through the firewall on private networks.
+When the cable is unplugged the app switches to Wi-Fi. It learns the PC's address from Studio while USB is connected, so
+there is nothing to set up. If the router gives the PC a new address while the phone is on Wi-Fi, connect the cable for a
+moment. You can also long-press anywhere in the app and type an address, for example `192.168.1.20`.
+
+The phone and the PC must be on the same network, and Windows must allow Studio through the firewall on private networks.
 
 ## If something doesn't work
 

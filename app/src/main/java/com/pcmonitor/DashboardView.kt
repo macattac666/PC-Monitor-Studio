@@ -61,7 +61,7 @@ class DashboardView(context: Context) : FrameLayout(context) {
             setBackgroundColor(0xF00B0D10.toInt())
             addView(text(context, 48f, HOT, bold = true).apply { text = "No signal"; gravity = Gravity.CENTER })
             addView(text(context, 16f, DIM).apply {
-                text = "Waiting for PC Monitor Studio or LibreHardwareMonitor… retrying every second\nLong-press to set the Wi-Fi fallback address"
+                text = "Waiting for PC Monitor Studio or LibreHardwareMonitor… retrying every second\nConnect USB once and Wi-Fi works by itself. Long-press to type an address"
                 gravity = Gravity.CENTER
                 setPadding(0, dp(12), 0, 0)
             })

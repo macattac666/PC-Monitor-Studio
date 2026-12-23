@@ -164,8 +164,11 @@ class MainActivity : Activity() {
             setText(prefs.getString(StatsSource.PREF_WIFI_HOST, ""))
         }
         val info = TextView(this).apply {
-            text = "USB is always tried first (PC Monitor Studio on port 8086, then LibreHardwareMonitor on 8085). " +
-                "This PC address is used when USB doesn't answer. Leave empty to use USB only."
+            val learned = StatsSource.learnedHosts(prefs)
+            text = "USB is always tried first. When it doesn't answer, the app uses Wi-Fi. It learns the PC's address by " +
+                "itself while USB is connected to PC Monitor Studio" +
+                (if (learned.isEmpty()) ". " else " (now ${learned.joinToString()}). ") +
+                "Type an address only if that isn't enough."
             setPadding(0, 0, 0, pad / 2)
         }
         val box = LinearLayout(this).apply {
