@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -21,6 +22,7 @@ namespace PCMonitorStudio;
 ///   /api/layout     – GET / PUT the layout
 ///   /api/devices    – the phone list, own sizes and phones that have been connected
 ///   /api/settings   – PUT the language
+///   /api/images/…   – images of the user's own themes
 ///   /api/background – GET / POST / DELETE the background image
 /// </summary>
 public static class WebServer
@@ -122,7 +124,13 @@ public static class WebServer
 
         app.MapGet("/api/rtss-debug", () => Results.Json(rtss.Debug(), json));
 
-        app.MapGet("/api/layout", () => Results.Content(store.Json, "application/json"));
+        app.MapGet("/api/layout", (HttpContext ctx) =>
+        {
+            if (ctx.Connection.RemoteIpAddress is { } ip && IPAddress.IsLoopback(ip) || JsonNode.Parse(store.Json) is not JsonObject layout)
+                return Results.Content(store.Json, "application/json");
+            layout.Remove("customThemes"); // the display does not need them, and nobody else on the network should see them
+            return Results.Content(layout.ToJsonString(), "application/json");
+        });
         app.MapPut("/api/layout", async (HttpRequest req) =>
         {
             using var reader = new StreamReader(req.Body);
@@ -187,15 +195,18 @@ public static class WebServer
         app.MapGet("/api/background", () =>
         {
             var path = store.BackgroundPath;
-            if (path == null) return Results.NotFound();
-            var type = Path.GetExtension(path) switch
-            {
-                ".png" => "image/png",
-                ".jpg" => "image/jpeg",
-                ".webp" => "image/webp",
-                _ => "image/gif",
-            };
-            return Results.File(File.ReadAllBytes(path), type);
+            return path == null ? Results.NotFound() : Image(path);
+        });
+        // Images that belong to the user's own themes. POST keeps a copy of the current background image.
+        app.MapGet("/api/images/{name}", (string name) =>
+        {
+            var path = store.ImagePath(name);
+            return path == null ? Results.NotFound() : Image(path);
+        });
+        app.MapPost("/api/images", () =>
+        {
+            var name = store.KeepBackground();
+            return name == null ? Results.NotFound() : Results.Json(new { url = "/api/images/" + name }, json);
         });
         app.MapPost("/api/background", async (HttpRequest req) =>
         {
@@ -221,6 +232,14 @@ public static class WebServer
         _ = app.StartAsync();
         return app;
     }
+
+    private static IResult Image(string path) => Results.File(File.ReadAllBytes(path), Path.GetExtension(path) switch
+    {
+        ".png" => "image/png",
+        ".jpg" => "image/jpeg",
+        ".webp" => "image/webp",
+        _ => "image/gif",
+    });
 
     /// <summary>What a phone on Wi-Fi needs in order to show the layout. Everything else is for this PC only.</summary>
     private static readonly string[] RemotePaths =
@@ -263,7 +282,8 @@ public static class WebServer
         if (ip != null && IPAddress.IsLoopback(ip)) return req.Host.Host is "localhost" or "127.0.0.1";
 
         var path = req.Path.Value ?? "";
-        return read ? RemotePaths.Contains(path, StringComparer.OrdinalIgnoreCase)
+        return read ? RemotePaths.Contains(path, StringComparer.OrdinalIgnoreCase) || path.StartsWith("/backgrounds/", StringComparison.OrdinalIgnoreCase)
+                      || path.StartsWith("/api/images/", StringComparison.OrdinalIgnoreCase)
                     : HttpMethods.IsPost(req.Method) && path.Equals("/api/display", StringComparison.OrdinalIgnoreCase);
     }
 }

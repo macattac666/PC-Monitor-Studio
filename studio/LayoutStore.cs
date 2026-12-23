@@ -14,6 +14,7 @@ public sealed class LayoutStore
 {
     private readonly object _lock = new();
     private readonly string _layoutPath;
+    private readonly string _imageDir;
     private string? _json;
 
     public string Dir { get; }
@@ -25,10 +26,12 @@ public sealed class LayoutStore
         Dir = dir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCMonitor");
         Directory.CreateDirectory(Dir);
         _layoutPath = Path.Combine(Dir, "layout.json");
+        _imageDir = Path.Combine(Dir, "images");
         if (File.Exists(_layoutPath))
         {
             try { Apply(File.ReadAllText(_layoutPath)); } catch { /* broken file: start from the default layout */ }
         }
+        try { DeleteUnusedImages(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>The saved layout JSON, or "null" when none has been saved yet.</summary>
@@ -71,6 +74,41 @@ public sealed class LayoutStore
         Version = node["version"]?.GetValue<long>() ?? 0;
         var window = node["settings"]?["fpsWindow"];
         if (window != null && int.TryParse(window.ToString(), out var w)) FpsWindowSeconds = Math.Max(0, w);
+    }
+
+    // --- images of the user's own themes ------------------------------------------
+
+    /// <summary>Copies the background image, so that a theme keeps it when the background is changed. Returns its file name.</summary>
+    public string? KeepBackground()
+    {
+        var path = BackgroundPath;
+        if (path == null) return null;
+        Directory.CreateDirectory(_imageDir);
+        var name = Guid.NewGuid().ToString("N") + Path.GetExtension(path);
+        File.Copy(path, Path.Combine(_imageDir, name));
+        File.SetLastWriteTimeUtc(Path.Combine(_imageDir, name), DateTime.UtcNow);
+        return name;
+    }
+
+    public string? ImagePath(string name)
+    {
+        if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(name), "N", out _) || !ImageExts.Contains(Path.GetExtension(name))) return null;
+        var path = Path.Combine(_imageDir, Path.GetFileName(name));
+        return File.Exists(path) ? path : null;
+    }
+
+    /// <summary>
+    /// Deleting a theme can be undone in the editor, so its image is removed later: at the next start,
+    /// when neither the layout nor a backup uses it. New images are left alone, their layout may not be saved yet.
+    /// </summary>
+    private void DeleteUnusedImages()
+    {
+        if (!Directory.Exists(_imageDir) || !File.Exists(_layoutPath)) return;
+        var backups = Path.Combine(Dir, "backups");
+        var used = string.Concat((Directory.Exists(backups) ? Directory.GetFiles(backups, "*.json") : Array.Empty<string>())
+            .Append(_layoutPath).Select(File.ReadAllText));
+        foreach (var f in Directory.GetFiles(_imageDir))
+            if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1) && !used.Contains(Path.GetFileName(f))) File.Delete(f);
     }
 
     // --- background image ---------------------------------------------------------

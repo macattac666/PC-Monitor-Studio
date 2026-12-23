@@ -37,6 +37,6 @@ $zip = "$stage.zip"
 Compress-Archive -Path $stage -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
 
-Get-ChildItem $out -File | Get-FileHash | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
-    Set-Content "$out\SHA256SUMS.txt" -Encoding ascii
+$sums = Get-ChildItem $out -File | Get-FileHash | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) }
+[IO.File]::WriteAllText("$out\SHA256SUMS.txt", (($sums -join "`n") + "`n")) # LF, so that sha256sum -c can read it
 Get-ChildItem $out | Select-Object Name, Length

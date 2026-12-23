@@ -12,6 +12,11 @@ where the size of each phone comes from:
 
 The list as a whole is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
+**Theme pictures** – `studio/wwwroot/backgrounds/`. `pink.jpg`, `soldier.jpg`, `knight.jpg` and `racing.jpg` were generated
+with Grok, an AI service by xAI, and cropped for this project. They are not covered by the MIT license. The people, the car and
+the "Velocity Performance" brand in them are fictional and have no connection to any real person or company.
+`anime.jpg`, `fps.jpg` and `rpg.jpg` were drawn with code for this project and are covered by the MIT license.
+
 **Gradle wrapper** – `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 **Included in the downloads under Releases:** the [.NET 8 runtime](https://github.com/dotnet/runtime), ASP.NET Core and

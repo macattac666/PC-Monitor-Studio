@@ -12,11 +12,15 @@ fonts and a background image. The phone updates when you save.
 
 ![PC Monitor Studio](docs/studio.png)
 
+The themes with a picture:
+
+![Seven themes: Anime, FPS, RPG, Pink anime, Soldier, Knight and Racing](docs/themes.jpg)
+
 ## Features
 
 - **Boxes:** value, gauge, bar, graph, text and clock, for any sensor LibreHardwareMonitor can read
 - **FPS:** current, average and 1% low from RivaTuner Statistics Server (RTSS)
-- **Themes:** seven built in, plus your own colours, fonts and background image
+- **Themes:** fourteen built in, seven of them with a picture, plus your own with colours, fonts and background image
 - **Any phone:** the app reports its exact usable screen area. There is also a searchable list of nearly
   1,400 Android phones and tablets, and you can type in a size of your own
 - **Landscape and portrait:** the boxes are rearranged and the phone turns by itself
@@ -56,7 +60,7 @@ to start Studio when you log in.
 3. Download `PCMonitor-….apk` from the same page and install it, either by opening it on the phone or from the PC:
 
 ```powershell
-adb install PCMonitor-1.1.apk
+adb install PCMonitor-1.2.apk
 ```
 
 ### 4. Keep the USB connection alive
@@ -152,4 +156,4 @@ that are missing are shown in English.
 
 ## License
 
-[MIT](LICENSE), except for the phone list, which is CC BY-SA 4.0. See [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE), except for the phone list, which is CC BY-SA 4.0, and four AI-generated theme pictures. See [THIRD_PARTY.md](THIRD_PARTY.md).

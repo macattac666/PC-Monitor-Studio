@@ -582,6 +582,10 @@
 
   const COLOR_KEYS = [['bg', T('Background')], ['panel', T('Panels')], ['text', 'Text'], ['dim', T('Dimmed text')], ['accent', 'Accent'], ['good', T('Good')], ['warn', T('Warning')], ['hot', T('Critical')]];
   const THEME_KEYS = ['bg', 'panel', 'text', 'dim', 'accent', 'good', 'warn', 'hot', 'font', 'radius', 'panelOpacity', 'border', 'glow'];
+  const BG_KEYS = Object.keys(PCM.BG_DEFAULTS);
+  // Images that belong to a theme, built-in or the user's own. The other one is /api/background, the image chosen below the themes.
+  const isThemeImage = (url) => /^\/(backgrounds|api\/images)\//.test(url || '');
+  let ownName = ''; // the form for saving a theme
 
   function setTheme(key, value, rerender) {
     layout.theme[key] = value;
@@ -594,9 +598,39 @@
   }
 
   function applyPreset(theme, presetKey) {
-    THEME_KEYS.forEach((k) => { if (k in theme) layout.theme[k] = theme[k]; });
-    layout.theme.preset = presetKey;
+    const t = layout.theme;
+    THEME_KEYS.forEach((k) => { if (k in theme) t[k] = theme[k]; });
+    // A theme with a picture sets the user's own image aside; a theme without one brings it back.
+    if (theme.bgImage) {
+      if (!isThemeImage(t.bgImage)) t.ownBg = Object.fromEntries(BG_KEYS.map((k) => [k, t[k]]));
+      BG_KEYS.forEach((k) => { t[k] = theme[k]; });
+    } else if (isThemeImage(t.bgImage)) {
+      Object.assign(t, PCM.BG_DEFAULTS, t.ownBg);
+    }
+    t.preset = presetKey;
     setLayout(layout, true);
+    commit();
+    renderThemeTab();
+  }
+
+  async function saveOwnTheme() {
+    const t = layout.theme, name = ownName.trim() || T('My theme');
+    try {
+      if (t.bgImage && !isThemeImage(t.bgImage)) {
+        const r = await api('/api/images', { method: 'POST' });
+        t.ownBg = Object.fromEntries(BG_KEYS.map((k) => [k, t[k]]));
+        t.bgImage = r.url;
+      }
+    } catch (e) {
+      alert(T('Could not save: {0}', e.message));
+      return;
+    }
+    const theme = {};
+    THEME_KEYS.concat(t.bgImage ? BG_KEYS : []).forEach((k) => (theme[k] = t[k]));
+    layout.customThemes = layout.customThemes.filter((x) => x.name !== name);
+    layout.customThemes.push({ name, theme });
+    t.preset = 'custom:' + name;
+    stage.applyTheme();
     commit();
     renderThemeTab();
   }
@@ -607,7 +641,7 @@
       h('div', { class: 'sw' }, ['panel', 'accent', 'good', 'warn', 'hot'].map((k) => {
         const i = h('i'); i.style.background = t[k]; return i;
       })));
-    card.style.background = t.bg;
+    card.style.background = t.bgImage ? `linear-gradient(${t.bg}99, ${t.bg}33), url("${t.bgImage}") center / cover` : t.bg;
     card.style.color = t.text;
     if (onDelete) card.append(h('button', { class: 'x', title: T('Delete theme'), onclick: (e) => { e.stopPropagation(); onDelete(); } }, '×'));
     return card;
@@ -622,24 +656,15 @@
     const cards = h('div', { class: 'themes' });
     Object.entries(PCM.THEMES).forEach(([k, th]) => cards.append(themeCard(T(th.name), th, t.preset === k, () => applyPreset(th, k))));
     layout.customThemes.forEach((ct, i) => cards.append(themeCard(ct.name, ct.theme, t.preset === 'custom:' + ct.name,
-      () => applyPreset(ct.theme, 'custom:' + ct.name),
+      () => { ownName = ct.name; applyPreset(ct.theme, 'custom:' + ct.name); },
       () => { if (confirm(T('Delete the theme "{0}"?', ct.name))) { layout.customThemes.splice(i, 1); commit(); renderThemeTab(); } })));
 
     tab.append(
       h('h3', null, T('Built-in themes')), cards,
-      h('div', { class: 'row-btns' }, h('button', {
-        class: 'btn small', onclick: () => {
-          const name = prompt(T('Theme name:'), T('My theme'));
-          if (!name) return;
-          const copy = {};
-          THEME_KEYS.forEach((k) => (copy[k] = t[k]));
-          layout.customThemes = layout.customThemes.filter((x) => x.name !== name);
-          layout.customThemes.push({ name, theme: copy });
-          t.preset = 'custom:' + name;
-          commit();
-          renderThemeTab();
-        },
-      }, T('Save as my own theme'))),
+      h('h3', null, T('Save as my own theme')),
+      field(T('Name'), h('input', { type: 'text', value: ownName, placeholder: T('My theme'), oninput: (e) => { ownName = e.target.value; } })),
+      h('div', { class: 'row-btns' }, h('button', { class: 'btn small', onclick: saveOwnTheme }, T('Save theme'))),
+      h('div', { class: 'note' }, T('Colours, style and background image are saved in the theme. The same name replaces the old one.')),
       h('h3', null, T('Colours')),
       ...COLOR_KEYS.map(([k, label]) => field(label, h('input', { type: 'color', value: t[k], oninput: (e) => setTheme(k, e.target.value) }))),
       h('h3', null, T('Style')),
@@ -658,7 +683,7 @@
         h('button', { class: 'btn small', onclick: () => $('#bgFile').click() }, t.bgImage ? T('Change image…') : T('Choose image…')),
         t.bgImage ? h('button', {
           class: 'btn small danger', onclick: async () => {
-            try { await api('/api/background', { method: 'DELETE' }); } catch (e) { /* ignore */ }
+            if (!isThemeImage(t.bgImage)) try { await api('/api/background', { method: 'DELETE' }); } catch (e) { /* ignore */ }
             setTheme('bgImage', null, true);
           },
         }, T('Delete')) : null),
@@ -679,6 +704,7 @@
     if (!file) return;
     try {
       const r = await api('/api/background', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      layout.theme.preset = '';
       layout.theme.bgImage = r.url;
       stage.applyTheme();
       commit();
