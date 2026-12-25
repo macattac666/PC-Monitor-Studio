@@ -92,6 +92,7 @@ The phone and the PC must be on the same network, and Windows must allow Studio 
 | The phone says *No signal* | Is Studio or LibreHardwareMonitor running? Does `adb reverse --list` show ports 8085 and 8086? The watcher's log is `%LOCALAPPDATA%\AdbReverseWatcher\watcher.log` |
 | `adb devices` says *unauthorized* | Unlock the phone and accept the USB debugging prompt |
 | All values are "–" | Is LibreHardwareMonitor's web server on, at port 8085? |
+| GPU hotspot is "–" on an RTX 50 card | LibreHardwareMonitor 0.9.6 and older can't read it. Use a newer release, or until there is one, a [nightly build](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#nightly-builds) (a test version). Tested on an RTX 5080. |
 | FPS is "–" | RTSS must be running while you play, and started before the game |
 
 ## How it works
