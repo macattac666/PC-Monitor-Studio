@@ -4,44 +4,19 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace PCMonitorStudio;
 
-/// <summary>One LibreHardwareMonitor reading.</summary>
-public sealed record Sensor(string Id, string Hardware, string Kind, string Group, string Name, double Value, string Unit);
-
-/// <summary>Polls LibreHardwareMonitor's web server (/data.json) once a second.</summary>
+/// <summary>Reads LibreHardwareMonitor's web server (/data.json).</summary>
 public sealed class LhmClient : IDisposable
 {
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(2) };
     private readonly string _url;
-    private readonly CancellationTokenSource _cts = new();
-    private volatile IReadOnlyList<Sensor> _sensors = Array.Empty<Sensor>();
-    private long _lastOkTicks;
 
     public LhmClient(string url = "http://127.0.0.1:8085/data.json") => _url = url;
 
-    public IReadOnlyList<Sensor> Sensors => Online ? _sensors : Array.Empty<Sensor>();
-    public bool Online => DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastOkTicks) < TimeSpan.FromSeconds(4).Ticks;
-
-    public void Start() => Task.Run(LoopAsync);
-
-    private async Task LoopAsync()
-    {
-        while (!_cts.IsCancellationRequested)
-        {
-            try
-            {
-                var json = await _http.GetStringAsync(_url, _cts.Token);
-                _sensors = Parse(json);
-                Interlocked.Exchange(ref _lastOkTicks, DateTime.UtcNow.Ticks);
-            }
-            catch { /* LHM not running / web server off: Online turns false */ }
-            try { await Task.Delay(1000, _cts.Token); } catch { }
-        }
-    }
+    /// <summary>Throws when LibreHardwareMonitor does not answer.</summary>
+    public List<Sensor> Read() => Parse(_http.GetStringAsync(_url).GetAwaiter().GetResult());
 
     public static List<Sensor> Parse(string json)
     {
@@ -111,7 +86,6 @@ public sealed class LhmClient : IDisposable
 
     public void Dispose()
     {
-        _cts.Cancel();
         _http.Dispose();
     }
 }

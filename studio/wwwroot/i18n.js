@@ -152,6 +152,8 @@
     '{0} pixels': '{0} pixlar',
     'Choose a model ({0})': 'Välj modell ({0})',
     'connected': 'ansluten',
+    'Sensors': 'Sensorer',
+    'Sensors: read directly': 'Sensorer: läses direkt',
     'no answer on port 8085': 'svarar inte på port 8085',
     '{0} ({1} frames in the window)': '{0} ({1} frames i fönstret)',
     'running, no game': 'igång, inget spel',

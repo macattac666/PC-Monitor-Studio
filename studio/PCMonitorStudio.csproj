@@ -2,16 +2,23 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>PCMonitorStudio</AssemblyName>
     <RootNamespace>PCMonitorStudio</RootNamespace>
     <Version>1.2.0</Version>
+    <!-- The web SDK turns on server GC, which keeps one heap per processor thread: over 500 MB instead of about 40. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A prerelease, because the hotspot of RTX 50 cards is not in 0.9.6. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.7-pre809" />
+  </ItemGroup>
 
   <ItemGroup>
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

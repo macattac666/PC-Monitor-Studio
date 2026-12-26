@@ -33,7 +33,7 @@ public static class WebServer
 
     private static DisplayInfo? _display;
 
-    public static WebApplication Start(LayoutStore store, LhmClient lhm, RtssReader rtss)
+    public static WebApplication Start(LayoutStore store, SensorSource sensors, RtssReader rtss)
     {
         var devices = new DeviceStore(store.Dir);
         var baseDir = AppContext.BaseDirectory;
@@ -75,9 +75,9 @@ public static class WebServer
             {
                 layoutVersion = store.Version,
                 lang = Lang.Current,
-                lhm = lhm.Online,
+                lhm = sensors.Online,
                 rtss = rtss.Online,
-                values = Metrics.Values(lhm.Sensors, rtss.Stats),
+                values = Metrics.Values(sensors.Sensors, rtss.Stats),
             }, json);
         });
 
@@ -101,12 +101,13 @@ public static class WebServer
             }
         });
 
-        app.MapGet("/api/sensors", () => Results.Json(Metrics.Catalog(lhm.Sensors), json));
+        app.MapGet("/api/sensors", () => Results.Json(Metrics.Catalog(sensors.Sensors), json));
 
         app.MapGet("/api/status", () => Results.Json(new
         {
             layoutVersion = store.Version,
-            lhm = lhm.Online,
+            lhm = sensors.Online,
+            direct = sensors.Direct,
             rtss = rtss.Online,
             rtssApp = rtss.Stats?.App,
             fpsSamples = rtss.Stats?.Samples ?? 0,
@@ -233,7 +234,8 @@ public static class WebServer
         return app;
     }
 
-    private static IResult Image(string path) => Results.File(File.ReadAllBytes(path), Path.GetExtension(path) switch
+    /// <summary>Streams the file, and lets it be replaced or deleted meanwhile.</summary>
+    private static IResult Image(string path) => Results.Stream(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Path.GetExtension(path) switch
     {
         ".png" => "image/png",
         ".jpg" => "image/jpeg",

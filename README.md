@@ -44,6 +44,10 @@ The app and Studio are ready to download under [**Releases**](https://github.com
 Run it as administrator (otherwise many sensors are missing) and turn on **Options → Remote Web Server → Run**.
 Keep port 8085.
 
+Studio can also read the sensors itself, so that LibreHardwareMonitor doesn't have to run and take up memory. It does so when
+Studio runs as administrator and the [PawnIO](https://pawnio.eu/) driver, which LibreHardwareMonitor offers to install, is there. The status bar
+then says *Sensors* instead of *LibreHardwareMonitor*. Otherwise Studio reads LibreHardwareMonitor's web server.
+
 ### 2. PC Monitor Studio
 
 Download `PCMonitorStudio-….zip` from [Releases](https://github.com/macattac666/PC-Monitor-Studio/releases/latest), extract the whole folder to where you want to keep it, and
@@ -91,13 +95,14 @@ The phone and the PC must be on the same network, and Windows must allow Studio 
 |---|---|
 | The phone says *No signal* | Is Studio or LibreHardwareMonitor running? Does `adb reverse --list` show ports 8085 and 8086? The watcher's log is `%LOCALAPPDATA%\AdbReverseWatcher\watcher.log` |
 | `adb devices` says *unauthorized* | Unlock the phone and accept the USB debugging prompt |
-| All values are "–" | Is LibreHardwareMonitor's web server on, at port 8085? |
-| GPU hotspot is "–" on an RTX 50 card | LibreHardwareMonitor 0.9.6 and older can't read it. Use a newer release, or until there is one, a [nightly build](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#nightly-builds) (a test version). Tested on an RTX 5080. |
+| All values are "–" | Is LibreHardwareMonitor's web server on, at port 8085? Not needed when the status bar says *Sensors* |
+| GPU hotspot is "–" on an RTX 50 card | LibreHardwareMonitor 0.9.6 and older can't read it, but Studio can when it reads the sensors itself. Otherwise use a newer release, or until there is one, a [nightly build](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#nightly-builds) (a test version). Tested on an RTX 5080. |
 | FPS is "–" | RTSS must be running while you play, and started before the game |
 
 ## How it works
 
 ```
+sensors, read directly or
 LibreHardwareMonitor :8085 ─┐
                             ├─ PC Monitor Studio :8086 ── adb reverse (USB) or Wi-Fi ── phone app
 RTSS shared memory ─────────┘
@@ -105,7 +110,7 @@ RTSS shared memory ─────────┘
 
 - `app/` – the Android app (Kotlin). It shows Studio's display page. If only LibreHardwareMonitor answers, it
   shows a simple built-in dashboard instead.
-- `studio/` – PC Monitor Studio (.NET 8, no NuGet packages). The editor and the phone share `wwwroot/render.js`.
+- `studio/` – PC Monitor Studio (.NET 10, with LibreHardwareMonitorLib for the sensors). The editor and the phone share `wwwroot/render.js`.
 - `adb-watcher/` – the scheduled task that keeps `adb reverse` in place.
 
 1% low is the frame rate at the 99th percentile of frame times over the chosen time window (one minute by default).
@@ -117,9 +122,11 @@ old layout is kept in `backups` there. To try things out without touching them, 
 .\PCMonitorStudio.exe --port 8096 --data C:\temp\pcmonitor
 ```
 
+Add `--sensors web` to use LibreHardwareMonitor's web server even when Studio could read the sensors itself.
+
 ## Building it yourself
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), JDK 17 and the Android SDK (Android Studio
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), JDK 17 and the Android SDK (Android Studio
 includes the last two).
 
 ```powershell

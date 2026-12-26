@@ -19,11 +19,20 @@ the "Velocity Performance" brand in them are fictional and have no connection to
 
 **Gradle wrapper** – `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
-**Included in the downloads under Releases:** the [.NET 8 runtime](https://github.com/dotnet/runtime), ASP.NET Core and
+**Included in the downloads under Releases:** the [.NET 10 runtime](https://github.com/dotnet/runtime), ASP.NET Core and
 Windows Forms in `PCMonitorStudio.exe` ([MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT), © .NET Foundation and
 Contributors, with [third-party notices](https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT)), and the
 [Kotlin](https://kotlinlang.org/) standard library in the app ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
 
-**Used at run time, not included:** [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor),
+`PCMonitorStudio.exe` also contains these unmodified libraries, which read the sensors. The source code is at the links:
+
+| Library | License |
+|---|---|
+| [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) |
+| [BlackSharp.Core](https://github.com/Blacktempel/BlackSharp), [BlackSharp.Driver](https://github.com/Blacktempel/BlackSharp.Driver), [BlackSharp.Hardware](https://github.com/Blacktempel/BlackSharp.Hardware) | MPL 2.0 |
+| [HidSharp](https://software.seekye.com/hidsharp) | Apache License 2.0 |
+| [Mono.Posix](https://github.com/mono/mono.posix) and Microsoft's System.* packages | MIT |
+
+**Used at run time, not included:** the LibreHardwareMonitor program, the PawnIO driver,
 RivaTuner Statistics Server and Android platform-tools (adb). They have their own licenses. Phone and company
 names are trademarks of their owners; this project is not affiliated with them.

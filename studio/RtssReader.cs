@@ -33,6 +33,7 @@ public sealed class RtssReader : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly object _lock = new();
     private readonly Queue<(long t, uint us)> _frames = new();
+    private uint[] _sorted = Array.Empty<uint>(); // reused: the statistics are computed four times a second
     private MemoryMappedFile? _mmf;
     private MemoryMappedViewAccessor? _view;
 
@@ -212,7 +213,13 @@ public sealed class RtssReader : IDisposable
         if (_pid != 0)
         {
             _pid = 0;
-            lock (_lock) _frames.Clear();
+            lock (_lock)
+            {
+                // A long game can leave millions of frame times behind.
+                _frames.Clear();
+                _frames.TrimExcess();
+                _sorted = Array.Empty<uint>();
+            }
         }
     }
 
@@ -236,11 +243,14 @@ public sealed class RtssReader : IDisposable
             int n = _frames.Count;
             if (n >= 10)
             {
-                var ft = _frames.Select(f => f.us).ToArray();
+                if (_sorted.Length < n) _sorted = new uint[Math.Max(n, 2 * _sorted.Length)];
+                var ft = _sorted.AsSpan(0, n);
+                int at = 0;
+                foreach (var (_, us) in _frames) ft[at++] = us;
                 double sum = 0;
                 foreach (var us in ft) sum += us;
                 avg = 1e6 * n / sum;
-                Array.Sort(ft);
+                ft.Sort();
                 // 1% low = FPS at the 99th percentile frame time (0.1% low: 99.9th).
                 if (n >= 100) low1 = 1e6 / ft[(int)Math.Min(n - 1, Math.Floor(n * 0.99))];
                 if (n >= 1000) low01 = 1e6 / ft[(int)Math.Min(n - 1, Math.Floor(n * 0.999))];

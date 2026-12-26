@@ -21,6 +21,7 @@ internal static class Program
     {
         bool trayOnly = args.Contains("--tray");
         // For trying things out next to the normal Studio: --port 8096 --data C:\temp\pcmonitor
+        // --sensors web: read LibreHardwareMonitor's web server even when the sensors can be read directly.
         string? Option(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
         if (int.TryParse(Option("--port"), out var port)) WebServer.Port = port;
 
@@ -38,15 +39,15 @@ internal static class Program
 
         var store = new LayoutStore(Option("--data"));
         Lang.Load(store.Dir);
-        using var lhm = new LhmClient();
+        using var sensors = new SensorSource(webOnly: Option("--sensors") == "web");
         using var rtss = new RtssReader { FpsWindowSeconds = store.FpsWindowSeconds };
-        lhm.Start();
+        sensors.Start();
         rtss.Start();
 
         Microsoft.AspNetCore.Builder.WebApplication web;
         try
         {
-            web = WebServer.Start(store, lhm, rtss);
+            web = WebServer.Start(store, sensors, rtss);
         }
         catch (Exception e)
         {

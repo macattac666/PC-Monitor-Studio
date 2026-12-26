@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Builds the files for a GitHub release into dist\release: the signed app, Studio as a zip, and SHA256SUMS.txt.
-  Needs the release key (see app/build.gradle.kts), the .NET 8 SDK and the Android SDK.
+  Needs the release key (see app/build.gradle.kts), the .NET 10 SDK and the Android SDK.
 #>
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot

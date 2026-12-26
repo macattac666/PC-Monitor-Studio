@@ -64,7 +64,7 @@
     } catch (e) {
       status = null;
     }
-    setChip('#chipLhm', status && status.lhm, status && status.lhm ? 'LibreHardwareMonitor' : T('LibreHardwareMonitor – running with its web server on 8085?'));
+    setChip('#chipLhm', status && status.lhm, status && status.lhm ? (status.direct ? T('Sensors') : 'LibreHardwareMonitor') : T('LibreHardwareMonitor – running with its web server on 8085?'));
     setChip('#chipRtss', status && status.rtss, status && status.rtss
       ? (status.rtssApp ? 'RTSS – ' + status.rtssApp : T('RTSS – no game'))
       : T('RTSS is not running'));
@@ -987,7 +987,7 @@
     const d = st.display;
     statusBox.innerHTML = '';
     statusBox.append(
-      h('div', null, 'LibreHardwareMonitor: ' + (st.lhm ? T('connected') : T('no answer on port 8085'))),
+      h('div', null, st.direct ? T('Sensors: read directly') : 'LibreHardwareMonitor: ' + (st.lhm ? T('connected') : T('no answer on port 8085'))),
       h('div', null, 'RTSS: ' + (st.rtss ? (st.rtssApp ? T('{0} ({1} frames in the window)', st.rtssApp, st.fpsSamples) : T('running, no game')) : T('not running'))),
       h('div', null, T('Phone') + ': ' + (d ? T('{0}, seen {1} s ago', `${d.w}×${d.h}`, d.secondsAgo) : T('not seen yet'))),
       h('div', null, T('Saved version: {0}', st.layoutVersion)),
@@ -1001,6 +1001,7 @@
     document.body.append(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
   $('#importFile').addEventListener('change', async (e) => {
